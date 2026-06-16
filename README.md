@@ -105,9 +105,13 @@ Root (or uinput permissions) is required to create the virtual joystick device.
 -h, --help         Show this help
 ```
 
+## Related Projects
+
+- Windows port by [@jdenicola](https://github.com/jdenicola): [dji-rc-windows](https://github.com/jdenicola/dji-rc-windows)
+
 ## How It Works
 
-The DJI RC smart controllers run Android internally and expose an undocumented TCP service on port 40007. When a client connects, the controller streams DJI DUML protocol packets containing real-time RC channel data (stick positions, wheel positions, and button states).
+The DJI RC smart controllers run Android internally and expose an undocumented TCP service on port 40007. When a client connects, the controller streams DJI DUML protocol packets containing real-time stick and button values.
 
 This driver:
 1. Discovers the RC by scanning the local network for port 40007 + DUML protocol magic bytes
