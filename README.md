@@ -12,6 +12,8 @@ On Windows or Linux?
 - **[stiad/dji-rc-linux](https://github.com/stiad/dji-rc-linux)** — standalone Linux driver via uinput
 - **[jdenicola/dji-rc-windows](https://github.com/jdenicola/dji-rc-windows)** — Windows implementation
 
+Special thanks to Reddit user memres who wrote the original Linux driver code, link to repo above.
+
 ## What you'll need
 
 - A DJI RC controller (see supported hardware below)
