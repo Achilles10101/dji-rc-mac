@@ -1,0 +1,14 @@
+[Unit]
+Description=DJI RC USB gadget (HID gamepad + ethernet)
+# configfs has to be there before we can build anything in it
+After=sys-kernel-config.mount
+Wants=sys-kernel-config.mount
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/dji-rc/dji-rc-gadget.sh
+ExecStop=/usr/local/lib/dji-rc/dji-rc-gadget.sh --remove
+
+[Install]
+WantedBy=multi-user.target

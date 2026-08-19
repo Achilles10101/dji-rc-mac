@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!--
+      Required to create a virtual HID device with IOHIDUserDevice.
+      Apple restricts this one: root is not a substitute, and AMFI kills a
+      binary that carries it without a matching provisioning profile.
+      See the macOS section of the README.
+    -->
+    <key>com.apple.developer.hid.virtual.device</key>
+    <true/>
+</dict>
+</plist>

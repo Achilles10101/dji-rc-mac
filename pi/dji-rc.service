@@ -1,0 +1,19 @@
+[Unit]
+Description=DJI RC joystick driver
+# the gadget has to exist before there is a /dev/hidg0 to write to
+Requires=dji-rc-gadget.service
+After=dji-rc-gadget.service
+# the RC is found over wifi, so wait for a network to look on
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/dji-rc-joystick
+# the driver reconnects to the RC on its own, so this only catches a hard
+# exit — the RC being switched off, or the gadget going away entirely
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
