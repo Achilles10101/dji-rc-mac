@@ -1,0 +1,101 @@
+name: release
+
+# Builds prebuilt downloads and attaches them to the GitHub release for a
+# pushed version tag (v1.2.3). Can also be run by hand from the Actions tab
+# to sanity-check the build without cutting a release.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch: {}
+
+jobs:
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: "build (universal: arm64 + x86_64)"
+        run: |
+          cmake -S . -B build -DDJI_RC_UNIVERSAL=ON
+          cmake --build build --config Release -j
+
+      - name: package
+        run: |
+          out=dji-rc-macos-universal
+          mkdir "$out"
+          cp build/dji-rc-joystick "$out/"
+          cp README.md LICENSE "$out/"
+          cp -r macos "$out/"
+          tar czf "$out.tar.gz" "$out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dji-rc-macos-universal
+          path: dji-rc-macos-universal.tar.gz
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: install dependencies
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libncurses-dev
+
+      - name: build (uinput backend)
+        run: |
+          cmake -S . -B build
+          cmake --build build -j
+
+      - name: package
+        run: |
+          out=dji-rc-linux-x86_64
+          mkdir "$out"
+          cp build/dji-rc-joystick "$out/"
+          cp README.md LICENSE "$out/"
+          tar czf "$out.tar.gz" "$out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dji-rc-linux-x86_64
+          path: dji-rc-linux-x86_64.tar.gz
+
+  # The Pi backend has to compile on the Pi itself — configfs and /dev/hidg0
+  # are set up at build/install time, not something a cross-compiled binary
+  # from a GitHub runner can be trusted to get right untested. So this is a
+  # trimmed source bundle rather than a binary: clone-free, just the files
+  # pi/install.sh needs, so "download and run install.sh" from the README
+  # works from a release asset instead of a full git clone.
+  pi-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: package
+        run: |
+          out=dji-rc-pi
+          mkdir "$out"
+          cp -r src pi CMakeLists.txt README.md LICENSE "$out/"
+          tar czf "$out.tar.gz" "$out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dji-rc-pi
+          path: dji-rc-pi.tar.gz
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [macos, linux, pi-bundle]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.tar.gz
+          generate_release_notes: true
