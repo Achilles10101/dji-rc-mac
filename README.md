@@ -41,7 +41,7 @@ Got one of these models? Try it and open an issue either way — working or not.
 Flash Raspberry Pi OS to the Pi, then:
 
 ```bash
-git clone Achilles10101/dji-rc-mac dji-rc && cd dji-rc
+git clone https://github.com/Achilles10101/dji-rc-mac.git dji-rc && cd dji-rc
 sudo bash pi/install.sh
 sudo reboot
 ```
