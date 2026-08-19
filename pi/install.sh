@@ -44,7 +44,10 @@ if grep -q "^dtoverlay=dwc2" "$BOOT/config.txt"; then
     say "config.txt already has the dwc2 overlay"
 else
     say "adding the dwc2 overlay to config.txt"
-    printf '\n# usb gadget mode, for dji-rc-joystick\ndtoverlay=dwc2,dr_mode=peripheral\n' \
+    # current Raspberry Pi OS images can end config.txt inside a conditional
+    # section like [pi5] or [cm5] — appending under a fresh [all] means the
+    # overlay applies regardless of whatever section came before it
+    printf '\n[all]\n# usb gadget mode, for dji-rc-joystick\ndtoverlay=dwc2,dr_mode=peripheral\n' \
         >> "$BOOT/config.txt"
     REBOOT_NEEDED=1
 fi
@@ -58,6 +61,27 @@ else
     sed -i '1 s/$/ modules-load=dwc2/' "$BOOT/cmdline.txt"
     REBOOT_NEEDED=1
 fi
+
+# ── firmware ───────────────────────────────────────────────────────
+#
+# The Pi 4 and Pi 5 need a bootloader new enough to offer device mode on
+# the USB-C port at all — an old one leaves the port host-only no matter
+# what config.txt says, and that looks identical to a config mistake
+# ("no USB device controller found") from the gadget script. This only
+# checks and warns; flashing the bootloader is left to you.
+#
+MODEL="$(tr -d '\0' < /proc/device-tree/model 2>/dev/null || true)"
+case "$MODEL" in
+*"Raspberry Pi 4"*|*"Raspberry Pi 5"*)
+    if command -v rpi-eeprom-update >/dev/null 2>&1 \
+       && rpi-eeprom-update 2>/dev/null | grep -qi "update available"; then
+        warn "a bootloader update is available. Older bootloaders on this board
+    don't support USB-C device mode at all, so if the gadget doesn't come up
+    after reboot, this is the first thing to try:
+        sudo rpi-eeprom-update -a && sudo reboot"
+    fi
+    ;;
+esac
 
 # ── build ──────────────────────────────────────────────────────────
 say "installing build dependencies"
@@ -81,7 +105,10 @@ say "installing services"
 install -m 0644 "$REPO/pi/dji-rc-gadget.service" "$UNITDIR/"
 install -m 0644 "$REPO/pi/dji-rc.service"        "$UNITDIR/"
 systemctl daemon-reload
-systemctl enable dji-rc-gadget.service dji-rc.service >/dev/null
+
+# not enabled at boot on purpose — this is meant to be started when you
+# want to use it, not run permanently in the background. see the printed
+# instructions below for the one-line opt-in if you do want it on boot.
 
 # ── usb network ────────────────────────────────────────────────────
 #
@@ -120,16 +147,22 @@ echo "    gamepad, the network, and the Pi's power."
 echo
 
 if [ "$REBOOT_NEEDED" -eq 1 ]; then
-    echo "    Boot settings changed — reboot to load dwc2:"
+    echo "    Boot settings changed — reboot first:"
     echo
     echo "        sudo reboot"
-else
-    echo "    Nothing needs a reboot. Start it now with:"
     echo
-    echo "        sudo systemctl start dji-rc-gadget dji-rc"
 fi
+echo "    Nothing is enabled at boot. Start and stop it whenever you want to"
+echo "    use it:"
 echo
-echo "    Then check it with:"
+echo "        sudo systemctl start dji-rc      # pulls up the gadget too"
+echo "        sudo systemctl stop dji-rc dji-rc-gadget"
+echo
+echo "    Want it running automatically instead? One line:"
+echo
+echo "        sudo systemctl enable dji-rc-gadget dji-rc"
+echo
+echo "    Either way, check on it with:"
 echo
 echo "        systemctl status dji-rc"
 echo "        journalctl -u dji-rc -f"

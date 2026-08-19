@@ -48,11 +48,20 @@ sudo reboot
 
 Connect the Pi's **USB-C power port** to your computer — that one port handles the gamepad connection, networking, and power together.
 
-After it reboots, turn the RC on. The Pi finds it on your WiFi network by itself, so there's no IP address to type in anywhere, and within a few seconds your computer should see a controller.
-
-A couple of useful commands once it's running:
+Nothing starts automatically — turn the RC on, then start the driver:
 
 ```bash
+sudo systemctl start dji-rc      # brings up the gadget too
+```
+
+The Pi finds the RC on your WiFi network by itself, so there's no IP address to type in anywhere, and within a few seconds your computer should see a controller.
+
+A couple of useful commands:
+
+```bash
+sudo systemctl stop dji-rc dji-rc-gadget   # stop it
+sudo systemctl enable dji-rc-gadget dji-rc # or: start it on every boot instead
+
 systemctl status dji-rc      # check the service
 journalctl -u dji-rc -f      # watch it live
 ssh <hostname>.local         # SSH in over the same USB connection

@@ -44,6 +44,51 @@ HOST_MAC="02:1a:11:00:00:02"
 
 die() { echo "dji-rc-gadget: $*" >&2; exit 1; }
 
+# a plain "check config.txt" message wasn't enough to point at the real
+# cause when this came up in practice, so this pulls together everything
+# that is actually known to cause a missing UDC on a pi 4 or 5: an old
+# bootloader that never offers usb-c device mode regardless of config.txt,
+# and the port only doing device mode when something else is powering the
+# board. both are documented pi 4/5 behaviour, not guesses.
+diagnose_no_udc() {
+    echo "dji-rc-gadget: no USB device controller found." >&2
+    echo >&2
+
+    local dwc2_log
+    dwc2_log="$(dmesg 2>/dev/null | grep -i dwc2 | tail -10 || true)"
+    if [ -n "$dwc2_log" ]; then
+        echo "  Recent dwc2 driver messages:" >&2
+        echo "$dwc2_log" | sed 's/^/    /' >&2
+        echo >&2
+    fi
+
+    local model
+    model="$(tr -d '\0' < /proc/device-tree/model 2>/dev/null || true)"
+    case "$model" in
+    *"Raspberry Pi 4"*|*"Raspberry Pi 5"*)
+        echo "  This is a $model. Two things specific to this board:" >&2
+        echo >&2
+        echo "  1. An old bootloader leaves the USB-C port host-only no matter" >&2
+        echo "     what config.txt says. Check for an update:" >&2
+        echo "         sudo rpi-eeprom-update" >&2
+        echo "     and if one's available:" >&2
+        echo "         sudo rpi-eeprom-update -a && sudo reboot" >&2
+        echo >&2
+        echo "  2. The port only offers device mode when something else is" >&2
+        echo "     powering the board. Power it from the GPIO 5V/GND pins and" >&2
+        echo "     use USB-C for data only — powering it from the USB-C port" >&2
+        echo "     itself (a wall charger, or the host computer) keeps the port" >&2
+        echo "     in host mode and no UDC ever appears." >&2
+        echo >&2
+        ;;
+    esac
+
+    echo "  Otherwise, check both of these are set and reboot:" >&2
+    echo "    dtoverlay=dwc2,dr_mode=peripheral   in config.txt, under [all]" >&2
+    echo "    modules-load=dwc2                   in cmdline.txt" >&2
+    exit 1
+}
+
 remove_gadget() {
     [ -d "$GADGET" ] || return 0
 
@@ -78,9 +123,7 @@ fi
 
 # a udc only exists if dwc2 loaded in peripheral mode
 UDC="$(ls /sys/class/udc 2>/dev/null | head -n1 || true)"
-[ -n "$UDC" ] || die "no USB device controller found — check that
-  dtoverlay=dwc2,dr_mode=peripheral is in config.txt and
-  modules-load=dwc2 is in cmdline.txt, then reboot"
+[ -n "$UDC" ] || diagnose_no_udc
 
 [ -x "$DESCRIPTOR_TOOL" ] || die "missing $DESCRIPTOR_TOOL (run pi/install.sh)"
 
