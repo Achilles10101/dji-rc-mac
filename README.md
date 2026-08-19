@@ -6,13 +6,13 @@
 
 **Turn your DJI RC RM330 controller into a real USB gamepad, over WiFi, using a Raspberry Pi.**
 
-This is built mainly for macOS. macOS won't let an app create a virtual joystick without a special Apple entitlement that requires an Apple Developer account which I do not have (more on that near the bottom), so this project puts a Raspberry Pi in between: the Pi talks to the RC over WiFi and shows up on your Mac as an ordinary wired USB gamepad.
+This is built mainly for **macOS*. macOS won't let an app create a virtual joystick without a **special Apple entitlement** that requires an Apple Developer account *which I do not have* (more on that near the bottom), so this project puts a **Raspberry Pi** in between: the Pi talks to the RC over WiFi and shows up on your Mac as an ordinary wired USB gamepad.
 
 On Windows or Linux?
 - **[stiad/dji-rc-linux](https://github.com/stiad/dji-rc-linux)** — standalone Linux driver via uinput
 - **[jdenicola/dji-rc-windows](https://github.com/jdenicola/dji-rc-windows)** — Windows implementation
 
-Special thanks to Reddit user memres who wrote the original Linux driver code, link to repo above.
+Special thanks to Reddit user **memres** who wrote the original Linux driver code, link to repo above.
 
 ## What you'll need
 
